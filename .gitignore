@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Logs
+*.log
+*.log.*
+
+# Temp files
+*.tmp
+check.txt
+temp*.log
+
+# AI Agent / Editor configs
+.agent/
+.agent-mem/
+.agents/
+.brainsync/
+.cursor/
+.vscode/
+.windsurfrules
+AGENT.md
+CLAUDE.md
+
+# Binaries & Backups
+bk/
+*.exe
+
+# OS generated
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Proprietary docs
+*.pdf
+
+# Auto-generated agent rules (personalized per developer)
+.brainsync/agent-rules.md
