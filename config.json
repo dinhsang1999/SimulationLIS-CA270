@@ -1,0 +1,36 @@
+{
+    "connection": {
+        "default_port": "COM1",
+        "default_baudrate": 9600,
+        "default_mode": "one-side",
+        "data_bits": 8,
+        "parity": "N",
+        "stop_bits": 1,
+        "timeout": 1
+    },
+    "ca270": {
+        "analyzer_name": "CA270",
+        "protocol": "ASTM E1394",
+        "supported_modes": [
+            "one-side",
+            "two-side"
+        ]
+    },
+    "logging": {
+        "log_file": "ca270_lis_checker.log",
+        "log_level": "INFO",
+        "max_log_size_mb": 10,
+        "backup_count": 5
+    },
+    "gui": {
+        "window_width": 900,
+        "window_height": 700,
+        "update_interval_ms": 100,
+        "theme": "clam"
+    },
+    "testing": {
+        "auto_send_enq_on_connect": false,
+        "auto_respond_to_enq": true,
+        "test_query_template": "H|\\^&|||CA270_LIS_Checker|||||||||{timestamp}"
+    }
+}
