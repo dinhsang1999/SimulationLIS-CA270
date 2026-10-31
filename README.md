@@ -1,198 +1,140 @@
-# CA270 LIS Connection Checker
+# Furuno CA270 LIS Connection Simulator & Protocol Harness
 
-A comprehensive Python application for testing and monitoring LIS (Laboratory Information System) connections with CA270 analyzers using the ASTM E1394 protocol.
+ASTM E1381/E1394 bidirectional serial communication harness and laboratory analyzer simulator for Furuno CA270 clinical chemistry analyzers. Eliminates hardware dependencies during Laboratory Information System (LIS) development, integration, and verification testing.
+
+![Python](https://img.shields.io/badge/Python-3.8+-blue?style=flat-square&logo=python)
+![Protocol](https://img.shields.io/badge/Protocol-ASTM_E1381%2FE1394-FF6B00?style=flat-square)
+![Interface](https://img.shields.io/badge/Interface-RS--232%20Serial-green?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-0D9488?style=flat-square)
+
+---
+
+## Architecture & Communication Flow
+
+The harness implements the dual-layer ASTM clinical protocol stack: **ASTM E1381** (Physical & Data Link framing) and **ASTM E1394** (Message records & Clinical semantics).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant LIS as LIS Host / Checker
+    participant CA270 as CA270 Analyzer / Simulator
+
+    Note over LIS,CA270: 1. Establishment Phase
+    CA270->>LIS: <ENQ> (0x05)
+    LIS-->>CA270: <ACK> (0x06)
+
+    Note over LIS,CA270: 2. Transfer Phase (Framed Packets)
+    CA270->>LIS: <STX>1H|\^&|||CA270^1|||||||P|1<CR><ETX>[CS]<CR><LF>
+    LIS-->>CA270: <ACK> (0x06)
+    CA270->>LIS: <STX>2P|1||||Doe^John||19800101|M||||||||||||||||<CR><ETX>[CS]<CR><LF>
+    LIS-->>CA270: <ACK> (0x06)
+    CA270->>LIS: <STX>3O|1|SAMPLE001||^^^GLU\^^^CHOL|R||||||A||||||||||||||O<CR><ETX>[CS]<CR><LF>
+    LIS-->>CA270: <ACK> (0x06)
+    CA270->>LIS: <STX>4R|1|^^^GLU|5.4|mmol/L||N||F||||20261031120000<CR><ETX>[CS]<CR><LF>
+    LIS-->>CA270: <ACK> (0x06)
+    CA270->>LIS: <STX>5L|1|N<CR><ETX>[CS]<CR><LF>
+    LIS-->>CA270: <ACK> (0x06)
+
+    Note over LIS,CA270: 3. Termination Phase
+    CA270->>LIS: <EOT> (0x04)
+```
+
+---
 
 ## Features
 
-### Connection Modes
-- **One Side Mode**: Manual control of ASTM communication
-- **Two Side Mode**: Automatic acknowledgment of received messages
+- **Dual-Mode Operation**:
+  - **Analyzer Simulator**: Emulates a real Furuno CA270 sending specimen demographics, query requests, and test results.
+  - **LIS Host Checker**: Emulates a hospital LIS receiver verifying incoming ASTM frames, validating modulo-256 checksums, and auto-responding.
+- **Protocol Fidelity**:
+  - Full ASTM E1381 link-layer control (`ENQ`, `ACK`, `NAK`, `EOT`, `STX`, `ETX`, `ETB`).
+  - Automated frame numbering (modulo 8) and two-character hexadecimal checksum computation.
+- **Multiple Interfaces**:
+  - **Modern GUI (`CustomTkinter`)**: Real-time traffic monitoring with color-coded protocol byte inspector.
+  - **Lightweight GUI (`Tkinter`)**: Native zero-dependency graphical interface.
+  - **CLI Automation (`ca270_cli.py`)**: Scriptable harness for CI pipelines and automated regression tests.
 
-### Capabilities
-- ✅ Serial port connection management
-- ✅ ASTM E1394 protocol support
-- ✅ Real-time message monitoring
-- ✅ Control character transmission (ENQ, ACK, NAK, EOT)
-- ✅ Test query generation
-- ✅ Automatic checksum calculation
-- ✅ Message framing and parsing
-- ✅ Comprehensive logging
-- ✅ User-friendly GUI interface
+---
 
-## Installation
+## Serial Port Specifications
 
-1. Install Python 3.7 or higher
-2. Install required dependencies:
+Standard null-modem serial interface according to the Furuno CA270 Host Interface Specification (SP-E7229-0B):
+
+| Parameter | Default Value | Options |
+| --- | --- | --- |
+| **Baud Rate** | `9600` | 4800, 9600, 19200 |
+| **Data Bits** | `8` | 7, 8 |
+| **Parity** | `None` | None, Even, Odd |
+| **Stop Bits** | `1` | 1, 2 |
+| **Handshake** | `None` | Software ASTM ACK/NAK |
+
+---
+
+## Project Structure
+
+```
+.
+├── ca270_lis_checker_modern.py   # Modern CustomTkinter LIS test interface
+├── ca270_lis_checker.py          # Native Tkinter LIS connection checker
+├── ca270_analyzer_simulator.py   # Standalone interactive CA270 device simulator
+├── ca270_simulator.py            # Automated scripted batch simulator
+├── ca270_cli.py                  # Headless command-line runner for automation
+├── ca270_unified_tool.py         # Combined LIS + Simulator dual-instance console
+├── config.json                   # Serial port & communication parameters
+├── requirements.txt              # Python dependencies (pyserial, customtkinter)
+├── USER_GUIDE.md                 # Step-by-step laboratory workflow manual
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.8 or higher
+- A physical COM port, USB-to-RS232 adapter, or virtual serial pair (e.g. `com0com`, `socat`)
+
+### Installation
+
 ```bash
+git clone https://github.com/DinhLucent/Simulation-LIS-Analyzer-CA270.git
+cd Simulation-LIS-Analyzer-CA270
 pip install -r requirements.txt
 ```
 
-## Usage
+### Quick Start: Virtual Loopback Testing
 
-### Running the Application
-```bash
-python ca270_lis_checker.py
+To test LIS integration on a single machine without physical hardware:
+
+1. Create a virtual COM pair (e.g. `COM1` <-> `COM2` on Windows, or `pty` pair on Linux).
+2. Start the CA270 Analyzer Simulator on `COM1`:
+   ```bash
+   python ca270_analyzer_simulator.py
+   ```
+3. Launch the Modern LIS Checker on `COM2`:
+   ```bash
+   python ca270_lis_checker_modern.py
+   ```
+4. Connect both ports at 9600 baud. Transmit test queries or automated chemistry result batches and inspect the protocol frame exchange.
+
+---
+
+## ASTM Frame Reference
+
+```
+<STX> [Frame#] [Record Data] <CR> <ETX> [Checksum] <CR> <LF>
 ```
 
-### Using the GUI
+- `STX`: Start of Text (`0x02`)
+- `Frame#`: Single ASCII digit `1` to `7`, wrapping back to `0`
+- `Checksum`: Sum of ASCII values from `Frame#` through `<ETX>` modulo 256, formatted as 2 uppercase hex digits (`00`-`FF`).
 
-1. **Select COM Port**: Choose the serial port connected to your CA270 analyzer
-2. **Set Baud Rate**: Default is 9600 (adjust based on your CA270 configuration)
-3. **Choose Connection Mode**:
-   - **One Side**: You manually control all responses
-   - **Two Side**: Application automatically responds to ENQ with ACK
-4. **Click Connect**: Establish connection with the analyzer
-5. **Monitor Communication**: View all sent and received messages in the log
-
-### Control Buttons
-
-- **Send ENQ**: Send Enquiry to initiate communication
-- **Send ACK**: Send Acknowledgment
-- **Send NAK**: Send Negative Acknowledgment
-- **Send EOT**: Send End of Transmission
-- **Test Query**: Send a test ASTM query message
-- **Clear Log**: Clear the communication log
-
-## ASTM E1394 Protocol
-
-The application implements the ASTM E1394 standard for clinical laboratory data exchange:
-
-### Control Characters
-- `ENQ (0x05)`: Enquiry - Request to send data
-- `ACK (0x06)`: Acknowledge - Positive response
-- `NAK (0x15)`: Negative Acknowledge - Request retransmission
-- `EOT (0x04)`: End of Transmission - Complete data transfer
-- `STX (0x02)`: Start of Text - Begin message frame
-- `ETX (0x03)`: End of Text - End message frame
-- `ETB (0x17)`: End of Transmission Block - More data follows
-
-### Message Format
-```
-<STX><Frame#><Message><CR><ETX><Checksum><CR><LF>
-```
-
-### Communication Flow
-
-#### One Side Mode
-1. User manually sends ENQ
-2. Wait for ACK from analyzer
-3. Send message frames
-4. Wait for ACK after each frame
-5. Send EOT to complete
-
-#### Two Side Mode
-1. Analyzer sends ENQ
-2. Application auto-responds with ACK
-3. Receive message frames
-4. Application auto-responds with ACK
-5. Analyzer sends EOT
-
-## Configuration
-
-### Serial Port Settings
-- **Baud Rate**: 9600 (default), configurable
-- **Data Bits**: 8
-- **Parity**: None
-- **Stop Bits**: 1
-- **Flow Control**: None
-
-### CA270 Specific Settings
-Refer to the CA270 Host Interface Specification (SP-E7229-0B) for:
-- Communication parameters
-- Message formats
-- Record types
-- Test codes
-
-## Logging
-
-The application creates two types of logs:
-
-1. **GUI Log**: Real-time display in the application window
-   - Blue: Sent messages
-   - Green: Received messages
-   - Purple: Control characters
-   - Red: Errors
-   - Black: Information
-
-2. **File Log**: `ca270_lis_checker.log`
-   - Detailed logging with timestamps
-   - Error tracking
-   - Communication history
-
-## Troubleshooting
-
-### Connection Issues
-- Verify COM port is correct
-- Check cable connections
-- Ensure CA270 is powered on
-- Verify baud rate matches analyzer settings
-- Check that no other application is using the COM port
-
-### No Response from Analyzer
-- Try sending ENQ
-- Verify analyzer is in host communication mode
-- Check analyzer configuration
-- Review analyzer manual for communication setup
-
-### Message Errors
-- Check checksum calculation
-- Verify message format
-- Review ASTM protocol specification
-- Check for proper message framing
-
-## Technical Details
-
-### Architecture
-- **Main Class**: `CA270LISChecker` - Core communication logic
-- **GUI Class**: `CA270LISCheckerGUI` - User interface
-- **Threading**: Separate thread for receiving data
-- **Queue**: Thread-safe message passing
-
-### Dependencies
-- **pyserial**: Serial port communication
-- **tkinter**: GUI framework (included with Python)
-- **threading**: Concurrent operations
-- **logging**: Application logging
-
-## File Structure
-```
-ca270/
-├── ca270_lis_checker.py          # LIS Connection Checker (tkinter GUI)
-├── ca270_lis_checker_modern.py   # Modern UI version (CustomTkinter)
-├── ca270_unified_tool.py         # Unified tool: LIS Host + Analyzer Simulator
-├── ca270_analyzer_simulator.py   # Standalone analyzer simulator (interactive)
-├── ca270_simulator.py            # Analyzer simulator (scripted test flow)
-├── ca270_cli.py                  # Command-line interface for automation
-├── config.json                   # Application configuration
-├── requirements.txt              # Python dependencies
-├── USER_GUIDE.md                 # Detailed user guide
-└── README.md                     # This file
-```
-
-## References
-
-- ASTM E1394 Standard
-- CA270 Host Interface Specification (SP-E7229-0B.pdf)
-- Serial Communication Standards
+---
 
 ## License
 
-This application is provided as-is for laboratory use.
+MIT License. Copyright (c) 2022-present Đinh Hoàng Sáng.
 
-## Support
-
-For issues or questions:
-1. Check the log files for error messages
-2. Verify CA270 configuration
-3. Review ASTM protocol documentation
-4. Check serial port settings
-
-## Version History
-
-### Version 1.0.0
-- Initial release
-- One-side and two-side communication modes
-- ASTM E1394 protocol support
-- GUI interface
-- Comprehensive logging
-- Test query functionality
+---
+Built by [DinhLucent](https://github.com/DinhLucent)
