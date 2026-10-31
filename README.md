@@ -41,6 +41,15 @@ sequenceDiagram
 
 ---
 
+## Graphical Interface & Protocol Inspector
+
+<div align="center">
+  <img src="docs/images/ca270_ui.png" alt="CA270 Modern GUI Simulator" width="85%" />
+  <p><i>Real-time ASTM E1381/E1394 communication monitor, control character inspector, and laboratory test execution engine.</i></p>
+</div>
+
+---
+
 ## Features
 
 - **Dual-Mode Operation**:
